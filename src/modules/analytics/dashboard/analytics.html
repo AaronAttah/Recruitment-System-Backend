@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruitment Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2563eb;
+        }
+        .stat-label {
+            color: #6b7280;
+            margin-top: 5px;
+        }
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .chart {
+            height: 300px;
+        }
+        .auth-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        .btn:hover {
+            background: #1d4ed8;
+        }
+        .input {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>Recruitment Analytics Dashboard</h1>
+            <p>Real-time insights for recruiters and applicants</p>
+        </div>
+
+        <div class="auth-section">
+            <h3>Authentication</h3>
+            <input type="text" id="token" class="input" placeholder="JWT Token" style="width: 300px;">
+            <button class="btn" onclick="loadDashboard()">Load Dashboard</button>
+            <button class="btn" onclick="loadApplicantDashboard()">Load Applicant Dashboard</button>
+        </div>
+
+        <div id="recruiter-dashboard" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-jobs">0</div>
+                    <div class="stat-label">Total Jobs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="active-jobs">0</div>
+                    <div class="stat-label">Active Jobs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-applications">0</div>
+                    <div class="stat-label">Total Applications</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="total-interviews">0</div>
+                    <div class="stat-label">Total Interviews</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Application Funnel</h3>
+                <canvas id="funnel-chart" class="chart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3>Top Skills</h3>
+                <canvas id="skills-chart" class="chart"></canvas>
+            </div>
+        </div>
+
+        <div id="applicant-dashboard" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="applicant-total-applications">0</div>
+                    <div class="stat-label">Total Applications</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="applicant-active-applications">0</div>
+                    <div class="stat-label">Active Applications</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="applicant-completed-interviews">0</div>
+                    <div class="stat-label">Completed Interviews</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Application Status</h3>
+                <canvas id="applicant-status-chart" class="chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3001/api/v1';
+        
+        async function loadDashboard() {
+            const token = document.getElementById('token').value;
+            if (!token) {
+                alert('Please enter a JWT token');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/analytics/recruiter/dashboard`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load dashboard');
+                }
+
+                const data = await response.json();
+                displayRecruiterDashboard(data);
+            } catch (error) {
+                alert('Error loading dashboard: ' + error.message);
+            }
+        }
+
+        async function loadApplicantDashboard() {
+            const token = document.getElementById('token').value;
+            if (!token) {
+                alert('Please enter a JWT token');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/analytics/applicant/dashboard`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load applicant dashboard');
+                }
+
+                const data = await response.json();
+                displayApplicantDashboard(data);
+            } catch (error) {
+                alert('Error loading applicant dashboard: ' + error.message);
+            }
+        }
+
+        function displayRecruiterDashboard(data) {
+            document.getElementById('recruiter-dashboard').style.display = 'block';
+            document.getElementById('applicant-dashboard').style.display = 'none';
+
+            // Update stats
+            document.getElementById('total-jobs').textContent = data.overview.totalJobs;
+            document.getElementById('active-jobs').textContent = data.overview.activeJobs;
+            document.getElementById('total-applications').textContent = data.overview.totalApplications;
+            document.getElementById('total-interviews').textContent = data.overview.totalInterviews;
+
+            // Create funnel chart
+            const funnelCtx = document.getElementById('funnel-chart').getContext('2d');
+            new Chart(funnelCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.applicationFunnel),
+                    datasets: [{
+                        data: Object.values(data.applicationFunnel),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Create skills chart
+            const skillsCtx = document.getElementById('skills-chart').getContext('2d');
+            new Chart(skillsCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.topSkills.map(s => s.skill),
+                    datasets: [{
+                        label: 'Count',
+                        data: data.topSkills.map(s => s.count),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayApplicantDashboard(data) {
+            document.getElementById('applicant-dashboard').style.display = 'block';
+            document.getElementById('recruiter-dashboard').style.display = 'none';
+
+            // Update stats
+            document.getElementById('applicant-total-applications').textContent = data.overview.totalApplications;
+            document.getElementById('applicant-active-applications').textContent = data.overview.activeApplications;
+            document.getElementById('applicant-completed-interviews').textContent = data.overview.completedInterviews;
+
+            // Create status chart
+            const statusCtx = document.getElementById('applicant-status-chart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(data.applicationStatuses),
+                    datasets: [{
+                        data: Object.values(data.applicationStatuses),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    </script>
+</body>
+</html>
